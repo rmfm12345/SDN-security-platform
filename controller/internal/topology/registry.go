@@ -82,3 +82,18 @@ func (r *SwitchRegistry) RemoveSwitch(sw *Switch) bool {
 	delete(r.switches, sw.DPID)
 	return true
 }
+
+// IsSwitchMAC reports wheter mac belongs to a port of a know switch.
+func (r *SwitchRegistry) IsSwitchMAC(mac string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	for _, sw := range r.switches {
+		for _, p := range sw.Ports {
+			if p.HWAddr == mac {
+				return true
+			}
+		}
+	}
+	return false
+}

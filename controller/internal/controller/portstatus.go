@@ -23,6 +23,7 @@ func (c *Controller) handlePortStatus(sc *switchConn, m *openflow15.PortStatus) 
 		c.registry.RemovePort(sc.dpid, p.Number)
 		log.Printf("PORT DELETED: dpid=%016x port=%d name=%s", sc.dpid, p.Number, p.Name)
 		c.removeLinks(end)
+		c.removeHosts(c.hosts.RemovePort(end), "port deleted")
 
 	case openflow15.PR_ADD, openflow15.PR_MODIFY:
 		c.registry.AddPort(sc.dpid, p)
@@ -34,6 +35,7 @@ func (c *Controller) handlePortStatus(sc *switchConn, m *openflow15.PortStatus) 
 			c.sendLLDP(sc)
 		} else {
 			c.removeLinks(end)
+			c.removeHosts(c.hosts.RemovePort(end), "port down")
 		}
 	}
 }
@@ -68,4 +70,5 @@ func (c *Controller) removeSwitch(sc *switchConn) {
 			l.Dst.DPID, l.Dst.Port,
 		)
 	}
+	c.removeHosts(c.hosts.RemoveSwitch(sc.dpid), "switch disconnected")
 }

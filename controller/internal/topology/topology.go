@@ -102,3 +102,20 @@ func (r *LinkRegistry) RemoveSwitch(dpid uint64) []Link {
 	}
 	return removed
 }
+
+// IsLinkPort reports whether a link between switches starts or ends
+// at the given port.
+func (r *LinkRegistry) IsLinkPort(end LinkEnd) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	if _, ok := r.links[end]; ok {
+		return true // a link starts here
+	}
+	for _, l := range r.links {
+		if l.Dst == end {
+			return true // a link ends here
+		}
+	}
+	return false
+}

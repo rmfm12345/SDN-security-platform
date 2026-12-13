@@ -22,12 +22,14 @@ const listenAddress = ":6653"
 type Controller struct {
 	registry *topology.SwitchRegistry
 	links    *topology.LinkRegistry
+	hosts    *topology.HostRegistry
 }
 
 func New() *Controller {
 	return &Controller{
 		registry: topology.NewSwitchRegistry(),
 		links:    topology.NewLinkRegistry(),
+		hosts:    topology.NewHostRegistry(),
 	}
 }
 
@@ -318,6 +320,8 @@ func (c *Controller) handlePacketIn(sc *switchConn, m *openflow15.PacketIn) {
 		eth.HWDst,
 		etherTypeName(eth.Ethertype),
 	)
+
+	c.learnHost(sc, inPort, eth)
 }
 
 func packetInPort(m *openflow15.PacketIn) (uint32, bool) {
