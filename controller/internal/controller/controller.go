@@ -334,7 +334,10 @@ func (c *Controller) handlePacketIn(sc *switchConn, m *openflow15.PacketIn) {
 
 	if arp, ok := eth.Data.(*protocol.ARP); ok {
 		c.handleARP(sc, inPort, arp, raw)
+		return
 	}
+
+	c.forward(sc, eth, raw)
 }
 
 func packetInPort(m *openflow15.PacketIn) (uint32, bool) {
