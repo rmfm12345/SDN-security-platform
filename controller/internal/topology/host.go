@@ -83,3 +83,25 @@ func (r *HostRegistry) Hosts() []Host {
 	}
 	return hosts
 }
+
+// FindByIP returns the host that own the given IPv4 address.
+func (r *HostRegistry) FindByIP(ip net.IP) (Host, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	for _, h := range r.hosts {
+		if h.IP != nil && h.IP.Equal(ip) {
+			return h, true
+		}
+	}
+	return Host{}, false
+}
+
+// FindByMAC returns the host with the given MAC address.
+func (r *HostRegistry) FindByMAC(mac string) (Host, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	h, ok := r.hosts[mac]
+	return h, ok
+}

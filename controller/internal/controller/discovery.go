@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"antrea.io/libOpenflow/openflow15"
-	"antrea.io/libOpenflow/util"
 
 	"github.com/rmfm12345/SDN_Network_Security/controller/internal/lldp"
 	"github.com/rmfm12345/SDN_Network_Security/controller/internal/topology"
@@ -61,15 +60,7 @@ func (c *Controller) sendLLDP(sc *switchConn) {
 		}
 
 		frame := lldp.Build(sc.dpid, port.Number, mac)
-
-		out := openflow15.NewPacketOut()
-
-		out.Match.AddField(*openflow15.NewInPortField(openflow15.P_CONTROLLER))
-
-		out.AddAction(openflow15.NewActionOutput(port.Number))
-		out.Data = util.NewBuffer(frame)
-
-		sc.stream.Outbound <- out
+		c.packetOut(sc, port.Number, frame)
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"strings"
+	"sync"
 	"time"
 
 	"antrea.io/libOpenflow/common"
@@ -23,6 +24,8 @@ type Controller struct {
 	registry *topology.SwitchRegistry
 	links    *topology.LinkRegistry
 	hosts    *topology.HostRegistry
+	connsMu  sync.RWMutex
+	conns    map[uint64]*switchConn
 }
 
 func New() *Controller {
@@ -30,6 +33,7 @@ func New() *Controller {
 		registry: topology.NewSwitchRegistry(),
 		links:    topology.NewLinkRegistry(),
 		hosts:    topology.NewHostRegistry(),
+		conns:    make(map[uint64]*switchConn),
 	}
 }
 
@@ -44,6 +48,7 @@ type switchConn struct {
 	stream *util.MessageStream
 	dpid   uint64
 	sw     *topology.Switch
+	done   chan struct{}
 }
 
 func (c *Controller) Start() {
@@ -71,7 +76,10 @@ func (c *Controller) handleConnection(conn net.Conn) {
 	sc := &switchConn{
 		addr:   conn.RemoteAddr().String(),
 		stream: util.NewMessageStream(conn, parser{}),
+		done:   make(chan struct{}),
 	}
+	defer close(sc.done)
+	defer c.removeConn(sc)
 
 	log.Printf("TCP connection from %s", sc.addr)
 
@@ -164,6 +172,7 @@ func (c *Controller) handleFeaturesReply(
 		Ports: make(map[uint32]topology.Port),
 	}
 	c.registry.AddSwitch(sc.sw)
+	c.addConn(sc)
 
 	log.Printf(
 		"SWITCH CONNECTED: addr=%s dpid=%016x tables=%d buffers=%d",
@@ -322,6 +331,10 @@ func (c *Controller) handlePacketIn(sc *switchConn, m *openflow15.PacketIn) {
 	)
 
 	c.learnHost(sc, inPort, eth)
+
+	if arp, ok := eth.Data.(*protocol.ARP); ok {
+		c.handleARP(sc, inPort, arp, raw)
+	}
 }
 
 func packetInPort(m *openflow15.PacketIn) (uint32, bool) {
