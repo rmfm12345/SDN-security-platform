@@ -96,13 +96,17 @@ func (c *Controller) expireLinks() {
 	defer ticker.Stop()
 
 	for range ticker.C {
-		for _, l := range c.links.Expire(LinkTimeout) {
+		expired := c.links.Expire(LinkTimeout)
+		for _, l := range expired {
 			log.Printf(
 				"LINK REMOVED: %016x:%d -> %016x:%d (not seen for %s)",
 				l.Src.DPID, l.Src.Port,
 				l.Dst.DPID, l.Dst.Port,
 				time.Since(l.LastSeen).Round(time.Second),
 			)
+		}
+		if len(expired) > 0 {
+			c.clearForwardingFlows("link expired")
 		}
 	}
 }

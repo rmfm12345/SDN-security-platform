@@ -44,6 +44,7 @@ func (c *Controller) learnHost(sc *switchConn, inPort uint32, eth *protocol.Ethe
 			"HOST MOVED: mac=%s from %016x:%d to %016x:%d",
 			now.MAC, old.At.DPID, old.At.Port, at.DPID, at.Port,
 		)
+		c.clearForwardingFlows("host moved")
 
 	case !old.IP.Equal(now.IP):
 		log.Printf("HOST IP LEARNED: mac=%s ip=%s at %016x:%d", now.MAC, ipString(now.IP), at.DPID, at.Port)
@@ -65,6 +66,9 @@ func senderIP(eth *protocol.Ethernet) net.IP {
 func (c *Controller) removeHosts(hosts []topology.Host, reason string) {
 	for _, h := range hosts {
 		log.Printf("HOST REMOVED: mac=%s at %016x:%d (%s)", h.MAC, h.At.DPID, h.At.Port, reason)
+	}
+	if len(hosts) > 0 {
+		c.clearForwardingFlows("host removed")
 	}
 }
 

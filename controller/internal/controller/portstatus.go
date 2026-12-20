@@ -42,12 +42,16 @@ func (c *Controller) handlePortStatus(sc *switchConn, m *openflow15.PortStatus) 
 
 // removeLinks drops every link that touches the given port.
 func (c *Controller) removeLinks(end topology.LinkEnd) {
-	for _, l := range c.links.RemovePort(end) {
+	removed := c.links.RemovePort(end)
+	for _, l := range removed {
 		log.Printf(
 			"LINK REMOVED: %016x:%d -> %016x:%d (port down)",
 			l.Src.DPID, l.Src.Port,
 			l.Dst.DPID, l.Dst.Port,
 		)
+	}
+	if len(removed) > 0 {
+		c.clearForwardingFlows("link removed")
 	}
 }
 
@@ -63,12 +67,16 @@ func (c *Controller) removeSwitch(sc *switchConn) {
 	}
 	log.Printf("SWITCH REMOVED: dpid=%016x", sc.dpid)
 
-	for _, l := range c.links.RemoveSwitch(sc.dpid) {
+	removed := c.links.RemoveSwitch(sc.dpid)
+	for _, l := range removed {
 		log.Printf(
 			"LINK REMOVED: %016x:%d -> %016x:%d (switch disconnected)",
 			l.Src.DPID, l.Src.Port,
 			l.Dst.DPID, l.Dst.Port,
 		)
+	}
+	if len(removed) > 0 {
+		c.clearForwardingFlows("switch disconnected")
 	}
 	c.removeHosts(c.hosts.RemoveSwitch(sc.dpid), "switch disconnected")
 }

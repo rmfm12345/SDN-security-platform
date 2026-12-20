@@ -19,6 +19,10 @@ const (
 	// A forwarding flow is deleted after this many seconds without
 	// traffic, so stale paths eventually disappear.
 	forwardingIdleTimeout = 30
+
+	// Tag carried by every forwaring flow, so they can all be deleted
+	// at once without touching the LLDP and table-miss flows
+	forwardingCookie = 0x1
 )
 
 // forwards handles a unicast packet the switches did not know what to do
@@ -68,6 +72,7 @@ func (c *Controller) installForwardingFlow(dpid uint64, dstMAC net.HardwareAddr,
 	flow.TableId = 0
 	flow.Priority = forwardingPriority
 	flow.IdleTimeout = forwardingIdleTimeout
+	flow.Cookie = forwardingCookie
 
 	flow.Match.AddField(*openflow15.NewEthDstField(dstMAC, nil))
 
@@ -89,4 +94,24 @@ func pathString(path []topology.Link, last topology.LinkEnd) string {
 	}
 	hops = append(hops, fmt.Sprintf("s%d:%d", last.DPID, last.Port))
 	return strings.Join(hops, " -> ")
+}
+
+// clearForwardingFlows deletes the forwarding flows from every switch.
+// it is called whe the topology changes: paths computed before the change
+// may now use a link that is gone. The nest packet of each flow goes to the
+// controller again and gets a new path
+func (c *Controller) clearForwardingFlows(reason string) {
+	log.Print("CLEARING FORWARDING FLOWS (%s)", reason)
+
+	for _, sc := range c.allConns() {
+		del := openflow15.NewFlowMod()
+		del.Command = openflow15.FC_DELETE
+		del.TableId = openflow15.OFPTT_ALL
+
+		// Only flows whose cookie is exactly forwardingCookie.
+		del.Cookie = forwardingCookie
+		del.CookieMask = 0xffffffffffffffff
+
+		sc.send(del)
+	}
 }
