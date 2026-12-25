@@ -101,7 +101,7 @@ func pathString(path []topology.Link, last topology.LinkEnd) string {
 // may now use a link that is gone. The nest packet of each flow goes to the
 // controller again and gets a new path
 func (c *Controller) clearForwardingFlows(reason string) {
-	log.Print("CLEARING FORWARDING FLOWS (%s)", reason)
+	log.Printf("CLEARING FORWARDING FLOWS (%s)", reason)
 
 	for _, sc := range c.allConns() {
 		del := openflow15.NewFlowMod()
